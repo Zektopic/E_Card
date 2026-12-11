@@ -42,3 +42,15 @@ Open source application based on RISC-V MCU CH32V208 electronic card
 # 2.软件开发
 
 本项目IDE采用[MounRiver Studio](http://www.mounriver.com/)进行开发，目录**software**下的工程可直接用**MounRiver**打开，编译出的hex文件通过[WCHISPTool](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html)下载到板子上。
+
+## Security
+
+See [`SECURITY.md`](SECURITY.md) for supported versions and private vulnerability reporting. Do not open public issues for vulnerabilities.
+
+## Contributing
+
+Issues and pull requests are welcome. Keep changes focused, describe testing, and avoid committing generated/build artifacts or secrets.
+
+## License
+
+This project is licensed under the **Apache-2.0** license — see [`LICENSE`](LICENSE) where present, or the repository license metadata.
