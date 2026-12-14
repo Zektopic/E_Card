@@ -46,9 +46,13 @@ TFDB_Err_Code tfdb_port_read(tfdb_addr_t addr, uint8_t *buf, size_t size)
 {
     TFDB_Err_Code result = TFDB_NO_ERR;
     /* You can add your code under here. */
+    if ((size % 4) != 0)
+    {
+        return TFDB_READ_ERR;
+    }
     uint32_t *rbuf = (uint32_t *)addr;
     uint32_t *rbuf_to = (uint32_t *)buf;
-    while(size)
+    while(size >= 4)
     {
         *rbuf_to = *rbuf;
         rbuf++;
@@ -103,12 +107,16 @@ TFDB_Err_Code tfdb_port_erase(tfdb_addr_t addr, size_t size)
 TFDB_Err_Code tfdb_port_write(tfdb_addr_t addr, const uint8_t *buf, size_t size)
 {
     TFDB_Err_Code result = TFDB_NO_ERR;
+    if ((size % 4) != 0)
+    {
+        return TFDB_WRITE_ERR;
+    }
     uint32_t *wbuf = (uint32_t *)buf;
     /* You can add your code under here. */
     __disable_irq();
     FLASH_Unlock_Fast();
 
-    while(size)
+    while(size >= 4)
     {
         if(FLASH_ProgramWord(addr, *wbuf) != FLASH_COMPLETE)
         {

@@ -1,2 +1,24 @@
-.settings
-build
+# IDE / Eclipse / MounRiver Studio
+.settings/
+.metadata/
+*.launch
+
+# Build outputs
+build/
+obj/
+Debug/
+Release/
+*.o
+*.d
+*.elf
+*.hex
+*.bin
+*.lst
+*.map
+*.siz
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~

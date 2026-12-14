@@ -63,22 +63,22 @@ static void ble_control_write(uint8_t *pValue, uint16_t len)
 {
     static uint8_t ble_set_name_seq = 0xff;
     uint32_t rw_data[(BLE_BUFF_MAX_LEN - 3) / 4];
-    uint8_t resp[4];
+    uint8_t resp[4] = {0};
     ble_control_packet_t *p = (ble_control_packet_t *)pValue;
     PRINT("ble_control_write:%d\n", len);
-    ((ble_control_packet_t *)(resp))->cmd = p->cmd;
-    ((ble_control_packet_t *)(resp))->seq = p->seq;
-    ((ble_control_packet_t *)(resp))->len = 0;
 
     if (len >= 4)
     {
+        ((ble_control_packet_t *)(resp))->cmd = p->cmd;
+        ((ble_control_packet_t *)(resp))->seq = p->seq;
+        ((ble_control_packet_t *)(resp))->len = 0;
         switch (p->cmd)
         {
             case BLE_CONTROL_CMD_SET_NAME_FONT:
                 /* 先擦除数据，准备接收 */
                 ble_set_name_seq                      = 0;
                 ((ble_control_packet_t *)(resp))->err = BLE_CONTROL_NO_ERR;
-                tfdb_port_erase(NAME_PIC_DATA_ADDR, 2 * 1024); /* 预留10k用作处理 */
+                tfdb_port_erase(NAME_PIC_DATA_ADDR, NAME_PIC_DATA_MAX_SIZE); /* 预留10k用作处理 */
                 name_pic_addr = NAME_PIC_DATA_ADDR;
                 break;
 
@@ -86,14 +86,28 @@ static void ble_control_write(uint8_t *pValue, uint16_t len)
                 /* 再写入数据 */
                 if (ble_set_name_seq == p->seq)
                 {
-                    ble_set_name_seq++; /* 计算下一次的seq */
-                    tmos_memcpy(rw_data, p->data, p->len);
-                    if (tfdb_port_write(name_pic_addr, (uint8_t *)rw_data, p->len) != TFDB_NO_ERR)
+                    if ((p->len > (len - 4))
+                            || (p->len > sizeof(rw_data))
+                            || ((p->len & 3) != 0)
+                            || (name_pic_addr < NAME_PIC_DATA_ADDR)
+                            || ((name_pic_addr - NAME_PIC_DATA_ADDR) + p->len > NAME_PIC_DATA_MAX_SIZE))
                     {
                         ((ble_control_packet_t *)(resp))->err = BLE_CONTROL_ERR_DATA;
                     }
-                    name_pic_addr                         = name_pic_addr + p->len;
-                    ((ble_control_packet_t *)(resp))->err = BLE_CONTROL_NO_ERR;
+                    else
+                    {
+                        tmos_memcpy(rw_data, p->data, p->len);
+                        if (tfdb_port_write(name_pic_addr, (uint8_t *)rw_data, p->len) != TFDB_NO_ERR)
+                        {
+                            ((ble_control_packet_t *)(resp))->err = BLE_CONTROL_ERR_DATA;
+                        }
+                        else
+                        {
+                            ble_set_name_seq++; /* 计算下一次的seq */
+                            name_pic_addr                         = name_pic_addr + p->len;
+                            ((ble_control_packet_t *)(resp))->err = BLE_CONTROL_NO_ERR;
+                        }
+                    }
                 }
                 else
                 {
@@ -107,7 +121,7 @@ static void ble_control_write(uint8_t *pValue, uint16_t len)
                 /* 设置字体成功 */
                 ble_set_name_seq = 0xff;
 
-                if ((p->len > 0) && (p->len <= PEOPLE_NAME_MAX_LEN))
+                if ((p->len > 0) && (p->len <= PEOPLE_NAME_MAX_LEN) && (p->len <= (len - 4)))
                 {
                     ((ble_control_packet_t *)(resp))->err = BLE_CONTROL_NO_ERR;
                     save_people_name((char *)p->data, p->len); /* 存储人名 */
@@ -129,7 +143,7 @@ static void ble_control_write(uint8_t *pValue, uint16_t len)
             case BLE_CONTROL_CMD_SYNC_TIME:
 
                 /* 设置时间 */
-                if ((p->len == 7)
+                if ((len >= (4 + 7)) && (p->len == 7)
                         && (((name_tag_time_t *)(p->data))->format.year >= 2022)
                         && (((name_tag_time_t *)(p->data))->format.mouth <= 12)
                         && (((name_tag_time_t *)(p->data))->format.mouth >= 1)
@@ -198,6 +212,10 @@ TFDB_Err_Code save_people_name(char *name, uint8_t len)
 {
     uint32_t rw_buf[((PEOPLE_NAME_MAX_LEN + 1 + 2 + 3) / 4)];
     TFDB_Err_Code err;
+    if (len > PEOPLE_NAME_MAX_LEN)
+    {
+        return TFDB_WRITE_ERR;
+    }
     g_people_name[0] = len;
 
     if(len)
@@ -258,6 +276,11 @@ TFDB_Err_Code read_people_name(char *name)
 uint8_t people_name_init(void)
 {
     read_people_name((char *)g_people_name);
+
+    if (g_people_name[0] > PEOPLE_NAME_MAX_LEN)
+    {
+        g_people_name[0] = 0;
+    }
 
     if (g_people_name[0])
     {

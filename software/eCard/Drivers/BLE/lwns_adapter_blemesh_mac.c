@@ -247,6 +247,10 @@ static BOOL ble_phy_output(uint8_t *dataptr, uint8_t len)
             }
         }
     }
+    if (i >= LWNS_MAC_SEND_PACKET_MAX_NUM)
+    {
+        return FALSE;
+    }
 #if LWNS_ENCRYPT_ENABLE
     pMsg = tmos_msg_allocate((((len + 1 + 15) & 0xf0) + 1 + 1)); //校验位1位加上后再进行16字节对齐，存储发送长度+1，真实数据长度+1
 #else
