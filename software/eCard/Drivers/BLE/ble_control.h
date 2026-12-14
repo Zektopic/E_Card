@@ -17,6 +17,7 @@
 #include "peripheral.h"
 
 #define NAME_PIC_DATA_ADDR      0x0806B800
+#define NAME_PIC_DATA_MAX_SIZE  (2 * 1024)
 
 #define PEOPLE_NAME_MAX_LEN     19          /* 防止MTU协商失败，按照默认的进行存储 */
 extern uint8_t g_people_name[PEOPLE_NAME_MAX_LEN + 1];

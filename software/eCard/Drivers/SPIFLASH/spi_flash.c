@@ -919,21 +919,21 @@ void SPI_Flash_Update(void)
 
                     while (!EP1CheckSendSta())
                         ;
-                    sprintf(usbsend, "start---\r\naddr_start=%ld file_size=%ld\r\n", addr_start, file_len); //串口提示已经收到数据接收命令 准备接收数据
+                    snprintf(usbsend, sizeof(usbsend), "start---\r\naddr_start=%lu file_size=%lu\r\n", (unsigned long)addr_start, (unsigned long)file_len); //串口提示已经收到数据接收命令 准备接收数据
                     EP1SendData(strlen(usbsend), (uint8_t *)usbsend);                                       //从串口要写入文件的起始地址和要写入文件的大小
                     start = addr_start / 65536;                                                             // RECEIVE_DATA_LEN
                     end   = (file_len + addr_start + 65535) / 65536;                                        //+ (((file_len + addr_start) % 65536) > 0 ? 1 : 0)
 
                     while (!EP1CheckSendSta())
                         ;
-                    sprintf(usbsend, "Start erasing Block\r\n"); //从串口提示要擦除需要写入的扇区
+                    snprintf(usbsend, sizeof(usbsend), "Start erasing Block\r\n"); //从串口提示要擦除需要写入的扇区
                     EP1SendData(strlen(usbsend), (uint8_t *)usbsend);
                     for (i = start; i < end; i++) //擦除需要些入文件的扇区
                     {
                         SPI_Flash_Erase_Block(i); //块擦除
                         while (!EP1CheckSendSta())
                             ;
-                        sprintf(usbsend, "Erasing Block %ld\r\n", i);
+                        snprintf(usbsend, sizeof(usbsend), "Erasing Block %lu\r\n", (unsigned long)i);
                         EP1SendData(strlen(usbsend), (uint8_t *)usbsend);
                     }
 //                    while (!EP1CheckSendSta())
@@ -946,7 +946,7 @@ void SPI_Flash_Update(void)
 //                    EP1SendData(strlen(usbsend), (uint8_t *)usbsend);
                     while (!EP1CheckSendSta())
                         ;
-                    sprintf(usbsend, "%s", "NA"); //回应上位机已经接收到接收数据命令，已经准备好等待接收上位机发送的数据
+                    snprintf(usbsend, sizeof(usbsend), "%s", "NA"); //回应上位机已经接收到接收数据命令，已经准备好等待接收上位机发送的数据
                     EP1SendData(strlen(usbsend), (uint8_t *)usbsend);
                 }
             }
@@ -959,7 +959,7 @@ void SPI_Flash_Update(void)
                     Delay_Ms(50);
                     while (!EP1CheckSendSta())
                         ;
-                    sprintf(usbsend, " %ld%s", data_stat, "A"); //回应上位机已经将缓冲区中的数据块写入W25Qxx中等待接收下一个数据块
+                    snprintf(usbsend, sizeof(usbsend), " %lu%s", (unsigned long)data_stat, "A"); //回应上位机已经将缓冲区中的数据块写入W25Qxx中等待接收下一个数据块
                     EP1SendData(strlen(usbsend), (uint8_t *)usbsend);
                 }
                 else if (data_stat >= file_len)
@@ -968,11 +968,11 @@ void SPI_Flash_Update(void)
                     // PRINT("\r\n%s\r\n", "Write to file successfully-----");
                     while (!EP1CheckSendSta())
                         ;
-                    sprintf(usbsend, "Write to file successfully-----");
+                    snprintf(usbsend, sizeof(usbsend), "Write to file successfully-----");
                     EP1SendData(strlen(usbsend), (uint8_t *)usbsend);
                     while (!EP1CheckSendSta())
                         ;
-                    sprintf(usbsend, "File Size %ld Byte\r\n", data_stat);
+                    snprintf(usbsend, sizeof(usbsend), "File Size %lu Byte\r\n", (unsigned long)data_stat);
                     EP1SendData(strlen(usbsend), (uint8_t *)usbsend);
                     // PRINT("File Size %ld Byte\r\n", data_stat);
                     Delay_Ms(100);
@@ -984,8 +984,13 @@ void SPI_Flash_Update(void)
 
             if (EP1CheckRecvSta()) //当前有接收数据
             {
+                uint32_t rx_offset = data_stat % RECEIVE_DATA_LEN;
                 receive_len = EP1CheckRecvLen();                                            //读取接收到的数据
-                EP1GetRecvData(receive_len, USART_RX_BUF + (data_stat % RECEIVE_DATA_LEN)); //将接收到的指令和数据放入缓冲区
+                if (receive_len > (RECEIVE_DATA_LEN - rx_offset))
+                {
+                    receive_len = (uint8_t)(RECEIVE_DATA_LEN - rx_offset);
+                }
+                EP1GetRecvData(receive_len, USART_RX_BUF + rx_offset); //将接收到的指令和数据放入缓冲区
                 data_stat += receive_len;
             }
         }

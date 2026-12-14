@@ -26,10 +26,15 @@ int lwns_msg_encrypt(uint8_t *src, uint8_t *to, uint8_t mlen)
 {
     uint16_t i = 0;
     uint8_t  esrc[16];
+    if (mlen == 0)
+    {
+        return 0;
+    }
     while (1)
     {
         if ((mlen - i) < 16)
         {
+            tmos_memset(esrc, 0, sizeof(esrc));
             tmos_memcpy(esrc, src + i, (mlen - i)); //扩充到16字节，其他为0
             LL_Encrypt(lwns_sec_key, esrc, to + i);
         }
@@ -60,6 +65,10 @@ int lwns_msg_encrypt(uint8_t *src, uint8_t *to, uint8_t mlen)
 int lwns_msg_decrypt(uint8_t *src, uint8_t *to, uint8_t mlen)
 {
     unsigned short i = 0;
+    if (mlen == 0)
+    {
+        return 0;
+    }
     while (1)
     {
         LL_Decrypt(lwns_sec_key, src + i, to + i);

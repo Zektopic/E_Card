@@ -1,0 +1,37 @@
+name: Static Analysis
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  cppcheck:
+    name: Cppcheck Firmware Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install cppcheck
+        run: sudo apt-get update && sudo apt-get install -y cppcheck
+
+      - name: Run cppcheck on application firmware
+        run: |
+          cppcheck \
+            --enable=warning,portability \
+            --error-exitcode=1 \
+            --suppress=missingIncludeSystem \
+            --inline-suppr \
+            software/eCard/Src \
+            software/eCard/Drivers/BLE \
+            software/eCard/Drivers/LCD/app_lcd.c \
+            software/eCard/Drivers/LCD/common.c \
+            software/eCard/Drivers/RTC \
+            software/eCard/Drivers/SPIFLASH \
+            software/eCard/Drivers/TFDB \
+            software/eCard/HAL
